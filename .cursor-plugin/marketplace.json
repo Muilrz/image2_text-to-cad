@@ -1,0 +1,11 @@
+{
+  "name": "ming-cad-lab",
+  "owner": {"name": "Ming Liu"},
+  "plugins": [
+    {
+      "name": "text-to-cad-visual",
+      "source": "plugins/text-to-cad-visual",
+      "description": "Visual Inspector preflight followed by the CAD workflow."
+    }
+  ]
+}

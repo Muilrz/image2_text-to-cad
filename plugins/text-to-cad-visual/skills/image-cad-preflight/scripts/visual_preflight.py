@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inspect local images with Codex, or validate a main-session inspection. Stdlib only."""
+"""Validate CAD visual evidence from any host; optionally run a Codex inspector."""
 from __future__ import annotations
 
 import argparse
@@ -73,7 +73,7 @@ def digest(path):
 
 
 def image_type(path):
-    """Sniff common Codex image formats; do not trust a misleading extension."""
+    """Sniff supported image formats; do not trust a misleading extension."""
     with Path(path).open("rb") as stream:
         data = stream.read(16)
     if data.startswith(b"\x89PNG\r\n\x1a\n"):
@@ -208,12 +208,14 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", action="append", default=[])
     parser.add_argument("--image-label", action="append", default=[], help="In-chat sources, only with --from-json")
-    parser.add_argument("--from-json", type=Path, help="Validate main-session inspection instead of launching Codex")
+    inspection_source = parser.add_mutually_exclusive_group(required=True)
+    inspection_source.add_argument("--from-json", type=Path, help="Validate inspection JSON produced by the current host")
+    inspection_source.add_argument("--backend", choices=("codex",), help="Opt in to the Codex CLI inspector")
+    inspection_source.add_argument("--codex", help="Opt in to Codex using this CLI path (compatibility option)")
     parser.add_argument("--request-file", type=Path, help="Original request, hashed for provenance; never sent to child")
     parser.add_argument("--context", default="", help="Short target-part scope, treated as data")
     parser.add_argument("--output", type=Path, default=Path(".cad_context/visual_spec.md"))
     parser.add_argument("--json-out", type=Path, default=Path(".cad_context/visual_spec.json"))
-    parser.add_argument("--codex", help="Codex executable path (defaults to PATH)")
     parser.add_argument("--model", help="Only set when the user selected a model")
     parser.add_argument("--timeout", type=int, default=300)
     parser.add_argument("--keep-session", action="store_true")
@@ -226,7 +228,7 @@ def main(argv=None):
             raise ValueError("--context is for a short target-part scope (maximum 1200 characters)")
         if args.image_label and not args.from_json:
             raise ValueError("--image-label requires --from-json; child inspection needs local image bytes")
-        if args.from_json and (args.model or args.keep_session or args.codex):
+        if args.from_json and (args.model or args.keep_session):
             raise ValueError("Child-only flags cannot be combined with --from-json")
         sources = sources_for(args)
         output, json_out = args.output.resolve(), args.json_out.resolve()

@@ -43,7 +43,7 @@ Read the completed spec before choosing the construction strategy. Check every
 P0 observation against its visual evidence, keep assumptions separate from user
 dimensions, and record any unresolved conflict. Review P0 and P1 against the final
 CAD snapshot. A spec summarizes evidence; it does not replace the original image.
-If preflight fails, report the failure; use the documented main-session fallback
+If preflight fails, report the failure; use the documented main-session route
 or explicitly record that preflight was skipped. Do not read a stale spec as the
 result of a failed run.
 

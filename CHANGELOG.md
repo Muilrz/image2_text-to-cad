@@ -1,5 +1,14 @@
 # Changes
 
+## Plugin 0.7.25 — portable agent workflow
+
+Run Visual Inspector in the current image-capable agent and validate its JSON
+locally, without Codex. Keep the explicitly selected read-only Codex inspector
+and the Codex Viewer. Add repository marketplaces for Claude Code and Cursor,
+document Gemini CLI, Grok Build and generic Skills/MCP setup, and add a flat
+plugin archive for hosts that load a plugin directory. The CAD runtime remains
+cadgen 0.7.24.
+
 ## Visual experiment revision 1
 
 Based on text-to-cad 0.7.24. Adds the Visual Inspector preflight skill, standardized CAD Visual Spec, source provenance, labeled fallback, CAD skill routing, tests and documentation. Keeps cadgen 0.7.24. Changes plugin identity to text-to-cad-visual and MCP service to cad_visual.

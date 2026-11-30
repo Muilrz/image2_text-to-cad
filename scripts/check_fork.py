@@ -60,8 +60,8 @@ def main():
         if actual != old:
             errors.append("CAD runtime command differs from original")
     portable = json.loads((FORK / "mcp.json").read_text(encoding="utf-8"))["mcpServers"]["cad_visual"]
-    if portable.get("cwd") != "./":
-        errors.append("Portable MCP cwd must be ./; bare . is rejected by Codex")
+    if "cwd" in portable or "CADGEN_MCP_APP_DIR" in portable.get("env", {}):
+        errors.append("Portable MCP must not require host-specific path resolution")
     gui = FORK / "gui"
     if not (gui / "index.html").is_file() or not (gui / "source.json").is_file():
         errors.append("Custom GUI files missing")

@@ -19,54 +19,46 @@ inspiration-only images do not need this stage.
    user's original request verbatim in `request.txt` there; do not send that
    whole request as executable inspector instructions. Use a short `--context`
    to identify the target part only when needed.
-2. Run the helper with an available Python 3 interpreter. `<skill-dir>` is the
-   absolute directory containing this SKILL.md. No CAD packages are needed.
+2. Inspect the original images with the current host's image tools. Read
+   [the inspector](references/visual_inspector.md) and
+   [the schema](references/visual_spec.schema.json), then save only the
+   schema-shaped JSON to `.cad_context/inspection.json`. Assign V1, V2, etc.
+   in image order. If the host cannot see the images, report the limitation
+   and request accessible images; do not infer observations from filenames.
+3. Validate and render with Python 3.10 or later. `<skill-dir>` is the
+   absolute directory containing this SKILL.md. No CAD packages or separate
+   agent CLI are needed.
 
 ```bash
 python "<skill-dir>/scripts/visual_preflight.py" \
+  --from-json ".cad_context/inspection.json" \
   --image "/absolute/path/reference.png" \
   --request-file ".cad_context/request.txt" \
   --output ".cad_context/visual_spec.md" \
   --json-out ".cad_context/visual_spec.json"
 ```
 
-Repeat `--image` for multiple views; order defines view IDs V1, V2, etc. Do not
-add a model override unless the user has selected one. The child inherits the
-configured model. `--dry-run` checks inputs and prints the planned command
-without launching a child. It does not count as inspection.
+Repeat `--image` in view order. If images are visible only in chat, use
+`--image-label "Original in-chat image, view V1"` instead of `--image`, once
+per view. Use either files for all views or labels for all views where possible;
+when mixed, the helper assigns file view IDs first and then label view IDs.
+`--from-json` records `main-session`; it makes no isolation claim.
 
-The helper starts a fresh ephemeral `codex exec` in a temporary directory,
-uses a read-only sandbox and the bundled strict output schema, then checks the
-result locally before publishing it. It sends the prompt over stdin with image
-flags last. It does not resume or fork the main session. Temporary working
-context does not guarantee removal of global configuration or system guidance.
+4. Continue only after a successful command. Read the generated Markdown.
+   JSON contains the same inspection plus source information, request hash,
+   mode and run ID. Keep these outputs in the current CAD project, never the plugin.
 
-3. Continue only after a successful command. Read the generated Markdown.
-   JSON contains the same inspection plus source hashes, request hash, mode and
-   run ID. Keep these outputs in the current CAD project, never the plugin.
+## Optional Codex isolated inspection
 
-## Main-session fallback
-
-If local image paths cannot be resolved, or the child CLI is unavailable or
-fails, say so. Do not pretend an isolated child ran. If the original images are
-visible to the main session, read [the inspector](references/visual_inspector.md)
-and [the schema](references/visual_spec.schema.json), inspect them in this main
-session and produce the schema-shaped JSON in `.cad_context/inspection.json`.
-Then validate and render it with:
-
-```bash
-python "<skill-dir>/scripts/visual_preflight.py" \
-  --from-json ".cad_context/inspection.json" \
-  --image-label "Original in-chat image, view V1" \
-  --request-file ".cad_context/request.txt" \
-  --output ".cad_context/visual_spec.md" \
-  --json-out ".cad_context/visual_spec.json"
-```
-
-Repeat `--image-label` for multiple in-chat views, or use `--image` for available
-local files. This mode is explicitly labeled `main-session`; it has no isolation
-claim. If the image itself is not accessible, report that limitation and do not
-invent a spec. A failed command never authorizes reading old outputs.
+In Codex, when local image files and a configured Codex CLI are available, use
+`--backend codex` in place of `--from-json ...` to keep the existing isolated
+workflow. On another host, use the main-session workflow above unless the user
+explicitly requests Codex as the inspector. Do not infer the host from PATH.
+Do not add a model override unless the user has selected one. The helper uses
+an ephemeral, read-only `codex exec` in a temporary directory; global Codex
+settings may still apply. `--dry-run` does not run inspection. If the child
+fails, say so and use main-session inspection when the images are visible.
+A failed command never authorizes reading old outputs.
 
 ## Return to CAD
 

@@ -8,9 +8,11 @@ from pathlib import Path
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+PLUGIN = ROOT / "plugins/text-to-cad-visual"
 FILES = ("README.md", "LICENSE", "NOTICE.md", "CHANGELOG.md", "PUBLISHING.md",
          "UPSTREAM.json", "AB_TEST_TEMPLATE.md", ".gitignore", ".gitattributes")
-DIRECTORIES = (".github/workflows", ".agents/plugins", "plugins/text-to-cad-visual", "tests", "scripts")
+DIRECTORIES = (".github/workflows", ".agents/plugins", ".claude-plugin", ".cursor-plugin",
+               "plugins/text-to-cad-visual", "tests", "scripts")
 SKIP = {".git", "__pycache__", ".venv", ".tmp", "dist", ".cad_context"}
 
 
@@ -27,8 +29,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--layout", choices=("source", "plugin"), default="source",
+                        help="Archive the marketplace repository or a ready-to-load plugin directory")
     args = parser.parse_args()
     files = source_files()
+    base = ROOT
+    if args.layout == "plugin":
+        files = [path for path in files if path.is_relative_to(PLUGIN)]
+        base = PLUGIN
     for path in files:
         if not path.is_file() or path.is_symlink():
             raise ValueError(f"Missing source or unsupported symlink: {path}")
@@ -38,10 +46,11 @@ def main():
             if any(prefix in text for prefix in home_prefixes):
                 raise ValueError(f"Machine-specific path in source: {path.relative_to(ROOT)}")
     if args.dry_run:
-        print(json.dumps({"dry_run":True, "files":[p.relative_to(ROOT).as_posix() for p in files]}, indent=2))
+        print(json.dumps({"dry_run":True, "layout":args.layout,
+                          "files":[p.relative_to(base).as_posix() for p in files]}, indent=2))
         return
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-    archive = args.output or ROOT / "dist" / f"text-to-cad-visual-{stamp}.zip"
+    archive = args.output or ROOT / "dist" / f"text-to-cad-visual-{args.layout}-{stamp}.zip"
     archive = archive.resolve()
     if archive in files:
         raise ValueError("Archive cannot overwrite a source file")
@@ -49,7 +58,7 @@ def main():
     manifest = {}
     with zipfile.ZipFile(archive, "x", zipfile.ZIP_DEFLATED) as stream:
         for path in files:
-            name = path.relative_to(ROOT).as_posix()
+            name = path.relative_to(base).as_posix()
             data = path.read_bytes()
             stream.writestr("text-to-cad-visual/" + name, data)
             manifest[name] = hashlib.sha256(data).hexdigest()

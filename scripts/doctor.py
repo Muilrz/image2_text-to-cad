@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Check local command availability without model calls, installs, or config changes."""
+import argparse
 import json
 import shutil
 import subprocess
@@ -28,15 +29,25 @@ def check_command(label, command, required=()):
         return {"check": label, "ok": False, "detail": type(exc).__name__ + "; run the command in your terminal"}
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--host", choices=("generic", "codex", "claude", "cursor", "gemini", "grok"),
+                        default="generic")
+    parser.add_argument("--isolated-codex", action="store_true",
+                        help="Also require an optional Codex CLI inspector")
+    args = parser.parse_args(argv)
     checks = [{"check": "Python", "ok": sys.version_info >= (3, 10), "detail": sys.version.split()[0]}]
-    checks.append(check_command("Codex version", ["codex", "--version"]))
-    checks.append(check_command("Codex plugin CLI", ["codex", "plugin", "marketplace", "add", "--help"]))
-    checks.append(check_command("Inspector CLI flags", ["codex", "exec", "--help"], REQUIRED_EXEC_FLAGS))
     checks.append(check_command("uvx", ["uvx", "--version"]))
+    if args.host in ("codex", "claude", "gemini", "grok"):
+        checks.append(check_command(f"{args.host} CLI", [args.host, "--version"]))
+    if args.host == "codex":
+        checks.append(check_command("Codex plugin CLI", ["codex", "plugin", "marketplace", "add", "--help"]))
+    if args.isolated_codex:
+        checks.append(check_command("Inspector CLI flags", ["codex", "exec", "--help"], REQUIRED_EXEC_FLAGS))
     ok = all(item["ok"] for item in checks)
-    print(json.dumps({"ok": ok, "checks": checks, "not_checked": [
-        "Codex login: run codex login status", "Model/image access and network", "CAD runtime download and geometry generation"]}, indent=2))
+    print(json.dumps({"ok": ok, "host": args.host, "checks": checks, "not_checked": [
+        "Host login, plugin loading and MCP discovery", "Model/image access and network",
+        "CAD runtime download and geometry generation"]}, indent=2))
     return 0 if ok else 1
 
 

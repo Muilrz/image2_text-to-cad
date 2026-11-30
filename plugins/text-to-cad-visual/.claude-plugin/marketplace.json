@@ -10,13 +10,13 @@
     "description": "Design 3D models"
   },
   "description": "Design 3D models",
-  "version": "0.7.24",
+  "version": "0.7.25",
   "plugins": [
     {
       "name": "text-to-cad-visual",
       "source": "./",
       "description": "Visual Inspector preflight followed by the existing CAD workflow.",
-      "version": "0.7.24",
+      "version": "0.7.25",
       "author": {
         "name": "Ming Liu"
       },

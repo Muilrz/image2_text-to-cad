@@ -4,6 +4,7 @@ import base64
 import copy
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -44,8 +45,9 @@ class PreflightTests(unittest.TestCase):
         return ["--image", str(self.image), "--request-file", str(self.request),
                 "--output", str(self.md), "--json-out", str(self.json)]
 
-    def test_main_session_cli_provenance_and_evidence(self):
+    def test_main_session_cli_provenance_without_any_agent_cli_on_path(self):
         result = subprocess.run([sys.executable, str(SCRIPT), "--from-json", str(self.input), *self.flags()],
+                                env={**os.environ, "PATH": ""},
                                 capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(result.returncode, 0, result.stderr)
         output = json.loads(self.json.read_text(encoding="utf-8"))
@@ -56,6 +58,21 @@ class PreflightTests(unittest.TestCase):
         self.assertIn(output["run_id"], text)
         self.assertIn(inspection()["p0"][0]["visual_basis"], text)
         self.assertIn(inspection()["p0"][0]["construction_implication"], text)
+
+    def test_no_backend_selected_does_not_probe_codex(self):
+        with patch.object(preflight.shutil, "which") as which:
+            with self.assertRaises(SystemExit) as exc:
+                preflight.main(self.flags())
+        self.assertEqual(exc.exception.code, 2)
+        which.assert_not_called()
+        self.assertFalse(self.md.exists())
+
+    def test_explicit_codex_backend_keeps_read_only_child(self):
+        with patch.object(preflight.shutil, "which", return_value=sys.executable), \
+             patch.object(preflight, "run_child") as child:
+            self.assertEqual(preflight.main([*self.flags(), "--backend", "codex", "--dry-run"]), 0)
+        child.assert_not_called()
+        self.assertFalse(self.json.exists())
 
     def test_in_chat_fallback_is_honestly_labeled(self):
         result = preflight.main(["--from-json", str(self.input), "--image-label", "Original chat attachment",
